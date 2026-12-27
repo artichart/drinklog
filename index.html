@@ -1,0 +1,647 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="DrinkLog">
+<meta name="theme-color" content="#0e1424">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>DrinkLog</title>
+<style>
+:root{
+  --bg:#0e1424; --card:#18203a; --card2:#202a4a; --line:#2c3760;
+  --text:#eef1fa; --mute:#8b94b3; --accent:#ffb547; --ok:#3fd0a0; --bad:#ff6b6b; --liq:#b18cff;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Noto Sans Thai",sans-serif;
+  -webkit-user-select:none;user-select:none}
+body{padding:env(safe-area-inset-top) 0 calc(72px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px}
+header h1{font-size:20px;margin:0;letter-spacing:.5px}
+header h1 b{color:var(--accent)}
+.iconbtn{width:40px;height:40px;border-radius:50%;border:0;background:var(--card);color:var(--text);font-size:18px}
+main{padding:0 16px}
+.view{display:none}.view.on{display:block}
+.card{background:var(--card);border-radius:18px;padding:16px;margin-bottom:14px}
+.row{display:flex;gap:10px;align-items:center}
+.between{justify-content:space-between}
+.mute{color:var(--mute);font-size:13px}
+button.primary{width:100%;padding:16px;border:0;border-radius:16px;background:var(--accent);color:#1b1300;font-size:18px;font-weight:700}
+button.liqbtn{width:100%;padding:16px;border:0;border-radius:16px;background:var(--liq);color:#1a0d33;font-size:18px;font-weight:700}
+button.okbtn{width:100%;padding:14px;border:0;border-radius:16px;background:var(--ok);color:#06281d;font-size:16px;font-weight:700}
+button.ghost{padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:transparent;color:var(--text);font-size:14px}
+.phase{background:var(--card2);border-radius:14px;padding:12px 14px;margin-bottom:14px}
+.phase b{color:var(--accent)}
+.ringwrap{position:relative;width:min(70vw,270px);aspect-ratio:1;margin:4px auto 14px}
+.ringwrap svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ringtxt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.ringtxt .t{font-size:44px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.stats3{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;gap:6px}
+.stats3 .v{font-size:20px;font-weight:700}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(3,1fr);
+  background:#121a30;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{background:none;border:0;color:var(--mute);padding:10px 0 8px;font-size:11px}
+.tabs button span{display:block;font-size:20px;margin-bottom:2px}
+.tabs button.on{color:var(--accent)}
+.list .item{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+.list .item:last-child{border-bottom:0}
+.badge{font-size:11px;padding:3px 8px;border-radius:999px;background:var(--ok);color:#06281d;font-weight:700}
+.badge.no{background:var(--bad);color:#fff}
+.badge.cur{background:var(--accent);color:#1b1300}
+input,select{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:16px;-webkit-user-select:text;user-select:text}
+label{display:block;font-size:13px;color:var(--mute);margin:10px 0 6px}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;z-index:10}
+.sheet.on{display:flex}
+.sheet .box{width:100%;background:var(--card);border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:90vh;overflow:auto}
+.sheet h3{margin:0 0 6px}
+.chips{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
+.chips button{padding:14px 8px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:15px}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.seg.s3{grid-template-columns:repeat(3,1fr)}
+.seg button{padding:10px 0;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:14px}
+.seg button.on{background:var(--accent);color:#1b1300;border-color:var(--accent);font-weight:700}
+.hbar{display:grid;grid-template-columns:120px 1fr 28px;gap:8px;align-items:center;margin:6px 0;font-size:14px}
+.hbar i{display:block;height:10px;border-radius:5px;background:var(--accent)}
+.toast{position:fixed;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));background:var(--card2);border:1px solid var(--line);
+  border-radius:14px;padding:14px;font-size:15px;z-index:20;display:none}
+.toast.on{display:block}
+.sos .box{text-align:center}
+.sosRing{position:relative;width:170px;height:170px;margin:8px auto 4px}
+.sosRing svg{transform:rotate(-90deg)}
+.sosRing .in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.breath{width:70px;height:70px;border-radius:50%;background:var(--ok);opacity:.85;transform:scale(.55);transition:transform 4s ease-in-out}
+.breath.big{transform:scale(1.15)}
+.bTxt{font-size:15px;font-weight:700;margin-top:6px;min-height:20px}
+.sosTip{background:var(--card2);border-radius:14px;padding:14px;margin:12px 0;font-size:17px;min-height:48px}
+.sosWhy{color:var(--accent);font-size:14px;margin:6px 0 10px}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--mute)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+svg text{font-family:inherit}
+</style>
+</head>
+<body>
+<header>
+  <button class="iconbtn" onclick="openSettings()" aria-label="ตั้งค่า">⚙︎</button>
+  <h1>Drink<b>Log</b></h1>
+  <button class="iconbtn" onclick="openAdd()" aria-label="เพิ่มย้อนหลัง">＋</button>
+</header>
+
+<main>
+  <!-- today -->
+  <section class="view on" id="v-today">
+    <div class="phase" id="phase"></div>
+    <div class="card">
+      <div class="ringwrap">
+        <svg viewBox="0 0 120 120">
+          <circle cx="60" cy="60" r="52" fill="none" stroke="#1e2747" stroke-width="10"/>
+          <circle id="ring" cx="60" cy="60" r="52" fill="none" stroke="var(--ok)" stroke-width="10"
+            stroke-linecap="round" stroke-dasharray="326.73" stroke-dashoffset="326.73"/>
+        </svg>
+        <div class="ringtxt">
+          <div class="mute" id="ringLabel"></div>
+          <div class="t" id="ringBig"></div>
+          <div class="mute" id="ringSub"></div>
+        </div>
+      </div>
+      <div class="row between" style="margin-bottom:6px"><span class="mute">วันนี้</span><span id="todayLine"></span></div>
+      <div class="row between" style="margin-bottom:6px"><span class="mute">แก้วล่าสุด</span><span id="lastLine"></span></div>
+      <div class="row between" style="margin-bottom:6px"><span class="mute">แก้วถัดไป</span><span id="nextLine"></span></div>
+      <div class="row between" style="margin-bottom:14px"><span class="mute">วันไม่ดื่ม สัปดาห์นี้</span><span id="dryLine"></span></div>
+      <div class="row">
+        <button class="primary" onclick="openDrink('beer')">🍺 เบียร์ +1</button>
+        <button class="liqbtn" onclick="openDrink('liquor')">🥃 เหล้า +1</button>
+      </div>
+      <button class="okbtn" style="margin-top:10px" onclick="openSOS()">🆘 อยากดื่ม · กดก่อน <span id="urgeN"></span></button>
+    </div>
+    <div class="card">
+      <div class="row between"><b>วันนี้</b><span class="mute">กดเพื่อลบ ถ้ากดผิด</span></div>
+      <div class="list" id="todayList"></div>
+    </div>
+    <div class="card">
+      <b>เทคนิคคุมเกม</b>
+      <div class="mute" style="font-size:14px;line-height:1.6;margin-top:6px">
+        💧 น้ำเปล่า 1 แก้ว คั่นทุกแก้ว<br>
+        🍽️ กินข้าวก่อนดื่ม ไม่ดื่มตอนท้องว่าง<br>
+        🧊 สั่งทีละแก้ว ไม่สั่งเป็นถัง/เป็นขวด<br>
+        🚪 ตั้งเวลากลับบ้านก่อนออกไป · ถึงเวลาลุกเลย<br>
+        🥤 แก้วที่ 2 สลับเป็นโซดามะนาว / น้ำอัดลมไม่มีน้ำตาล
+      </div>
+    </div>
+  </section>
+
+  <!-- stats -->
+  <section class="view" id="v-stats">
+    <div class="card">
+      <div class="row between"><b>14 วันล่าสุด</b><div class="legend"><span><i style="background:var(--accent)"></i>เบียร์</span><span><i style="background:var(--liq)"></i>เหล้า</span></div></div>
+      <div id="chart14" style="margin-top:10px"></div>
+    </div>
+    <div class="card">
+      <div class="row between"><b>รายสัปดาห์</b><span class="mute">ขีด = โควตา</span></div>
+      <div id="chartW" style="margin-top:10px"></div>
+      <div class="stats3" style="margin-top:10px">
+        <div><div class="v" id="s1"></div><div class="mute">สัปดาห์ติดในโควตา</div></div>
+        <div><div class="v" id="s2"></div><div class="mute">แก้วที่ลดได้</div></div>
+        <div><div class="v" id="s3"></div><div class="mute">ประหยัด (บาท)</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="stats3">
+        <div><div class="v" id="s4"></div><div class="mute">เฉลี่ย/สัปดาห์ (4 สัปดาห์)</div></div>
+        <div><div class="v" id="s5"></div><div class="mute">อยากแต่ชนะ</div></div>
+        <div><div class="v" id="s6"></div><div class="mute">วันไม่ดื่ม (ตั้งแต่เริ่ม)</div></div>
+      </div>
+      <div class="row between" style="margin-top:12px"><span class="mute">จ่ายค่าเหล้าเบียร์ 30 วัน</span><b id="s7"></b></div>
+    </div>
+    <div class="card">
+      <b>ช่วงที่ดื่ม (14 วัน)</b>
+      <div id="hourChart" style="margin-top:10px"></div>
+    </div>
+    <div class="card">
+      <b>ดื่มเพราะอะไร (14 วัน)</b>
+      <div id="trigList" style="margin-top:6px"></div>
+    </div>
+  </section>
+
+  <!-- plan -->
+  <section class="view" id="v-plan">
+    <div class="card" id="planCard"></div>
+    <div class="card mute" style="font-size:13px;line-height:1.6">
+      1 แก้ว ≈ เบียร์ 1 กระป๋อง/ขวดเล็ก หรือเหล้า 1 ช็อต/แก้วผสม · ขวดใหญ่นับ 2<br>
+      ⚠️ ถ้าดื่มหนักทุกวัน แล้วพอหยุดมีอาการมือสั่น เหงื่อแตก ใจสั่น นอนไม่หลับมาก ให้ลดตามบันได อย่าหยุดทันทีเอง และปรึกษาหมอ · สายด่วนเลิกเหล้า 1413
+    </div>
+  </section>
+</main>
+
+<nav class="tabs">
+  <button class="on" data-v="today"><span>🍺</span>วันนี้</button>
+  <button data-v="stats"><span>📊</span>สถิติ</button>
+  <button data-v="plan"><span>🪜</span>แผน</button>
+</nav>
+
+<div class="toast" id="toast" onclick="this.classList.remove('on')"></div>
+
+<!-- drink sheet -->
+<div class="sheet" id="shDrink" onclick="if(event.target===this)closeSheet(this)">
+  <div class="box">
+    <h3 id="drinkTitle"></h3>
+    <div class="mute" id="drinkWarn"></div>
+    <label>ขนาด</label><div class="seg s3" id="sizeSeg"></div>
+    <label>ดื่มเพราะอะไร? (กดแล้วบันทึกเลย)</label>
+    <div class="chips" id="trigChips"></div>
+  </div>
+</div>
+
+<!-- SOS: อยากดื่ม -->
+<div class="sheet sos" id="shSOS">
+  <div class="box">
+    <h3>🆘 อยากดื่ม · อยู่กับมันแค่ 5 นาที</h3>
+    <div class="mute">ความอยากพีคแล้วจางเองในไม่กี่นาที · ไม่ต้องสู้ แค่รอให้มันผ่าน</div>
+    <div class="sosRing">
+      <svg width="170" height="170"><circle cx="85" cy="85" r="78" fill="none" stroke="var(--line)" stroke-width="8"/>
+        <circle id="sosArc" cx="85" cy="85" r="78" fill="none" stroke="var(--ok)" stroke-width="8" stroke-linecap="round"/></svg>
+      <div class="in"><div class="breath" id="breath"></div><div class="bTxt" id="bTxt"></div><div class="mute" id="sosLeft"></div></div>
+    </div>
+    <div class="sosWhy" id="sosWhy"></div>
+    <div class="sosTip" id="sosTip"></div>
+    <button class="ghost" style="width:100%" onclick="nextTip()">🔄 ทำอย่างอื่นแทน</button>
+    <button class="okbtn" style="margin-top:12px" onclick="sosDone(true)">💪 ผ่านแล้ว ไม่ดื่ม</button>
+    <button class="ghost" style="width:100%;margin-top:10px;color:var(--mute)" onclick="sosDone(false)">ยังอยากอยู่ · ไปบันทึกแก้ว</button>
+  </div>
+</div>
+
+<!-- add past sheet -->
+<div class="sheet" id="shAdd" onclick="if(event.target===this)closeSheet(this)">
+  <div class="box">
+    <h3>เพิ่มแก้วย้อนหลัง</h3>
+    <label>เวลา</label><input type="datetime-local" id="aTime">
+    <label>อะไร</label><select id="aKind"></select>
+    <label>สาเหตุ</label><select id="aTrig"></select>
+    <button class="primary" style="margin-top:14px" onclick="saveAdd()">บันทึก</button>
+  </div>
+</div>
+
+<!-- skip-baseline sheet -->
+<div class="sheet" id="shBase" onclick="if(event.target===this)closeSheet(this)">
+  <div class="box">
+    <h3>เริ่มลดเลย</h3>
+    <div class="mute">ถ้ารู้ตัวเลขตัวเองอยู่แล้ว ไม่ต้องรอสำรวจ 7 วัน · นับรวมเบียร์ + เหล้า</div>
+    <label>ปกติดื่มสัปดาห์ละกี่แก้ว</label><input type="number" id="bN" inputmode="numeric" min="1" max="300">
+    <button class="primary" style="margin-top:14px" onclick="saveBase()">เริ่มแผนวันนี้</button>
+  </div>
+</div>
+
+<!-- settings -->
+<div class="sheet" id="shSet" onclick="if(event.target===this)closeSheet(this)">
+  <div class="box">
+    <h3>ตั้งค่าแผน</h3>
+    <label>ลดทุกสัปดาห์ครั้งละ (% ของตอนเริ่ม)</label><div class="seg" id="segPct"></div>
+    <label>เป้าปลายทาง (แก้ว/สัปดาห์ · 0 = เลิก)</label><div class="seg" id="segFloor"></div>
+    <label>เว้นระหว่างแก้ว (นาที)</label><div class="seg" id="segGap"></div>
+    <div class="row" style="margin-top:4px">
+      <div style="flex:1"><label>เบียร์ บาท/แก้ว</label><input type="number" id="pBeer" inputmode="decimal"></div>
+      <div style="flex:1"><label>เหล้า บาท/แก้ว</label><input type="number" id="pLiq" inputmode="decimal"></div>
+    </div>
+    <button class="primary" style="margin-top:14px" onclick="saveSettings()">บันทึก</button>
+    <label style="margin-top:18px">ข้อมูลอยู่ในเครื่องนี้เท่านั้น ควรสำรองไว้เป็นระยะ</label>
+    <div class="row">
+      <button class="ghost" style="flex:1" onclick="exportData()">สำรองข้อมูล</button>
+      <button class="ghost" style="flex:1" onclick="document.getElementById('imp').click()">กู้คืน</button>
+    </div>
+    <input type="file" id="imp" accept="application/json,.json" style="display:none" onchange="importData(this.files[0])">
+    <div class="mute" id="lastBackup" style="margin-top:8px"></div>
+    <button class="ghost" style="width:100%;margin-top:14px;color:var(--bad)" onclick="resetPlan()">เริ่มแผนใหม่ (สำรวจใหม่ · ประวัติยังอยู่)</button>
+  </div>
+</div>
+
+<script>
+// ---------- constants (ต้องอยู่ก่อน load()) ----------
+const KEY = 'drinklog.v1';
+const H = 3600e3, MIN = 60e3, DAY_CUT = 6 * H;   // วันดื่มเริ่ม 6 โมงเช้า · แก้วตี 2 = ของเมื่อคืน
+const TH_DAY = ['อา','จ','อ','พ','พฤ','ศ','ส'];
+const TH_MON = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const KINDS = {
+  beer:   { e: '🍺', n: 'เบียร์', sizes: [[1, 'แก้ว/กระป๋อง'], [2, 'ขวดใหญ่'], [3, 'เหยือกเล็ก']] },
+  liquor: { e: '🥃', n: 'เหล้า',  sizes: [[1, 'แก้ว/ช็อต'], [2, 'แก้วเข้ม/ดับเบิล'], [3, '3 ช็อต']] },
+};
+const TRIGS = [['work','💼 เลิกงาน'],['friends','👥 เพื่อนชวน'],['party','🎉 ฉลอง/งานเลี้ยง'],['stress','😤 เครียด'],
+  ['bored','😑 เบื่อ/แก้เซ็ง'],['meal','🍽️ กับข้าว/กับแกล้ม'],['sport','⚽ ดูบอล'],['sleep','🛌 ให้หลับ'],['habit','🔁 ติดมือ/เคยชิน'],['other','• อื่นๆ']];
+const TIPS = ['💧 น้ำเปล่าเย็นๆ 1 แก้วก่อน', '🍋 โซดามะนาวแทน 1 แก้ว', '🍽️ กินอะไรรองท้อง', '⏳ รอ 10 นาที แล้วค่อยตัดสินใจ', '🚶 ลุกเดินสักรอบ'];
+const SOS_TIPS = ['🍋 โซดามะนาวใส่น้ำแข็งเยอะๆ แก้วสูง', '💧 น้ำเย็นจัด 1 แก้ว จิบช้าๆ', '🚿 อาบน้ำ เปลี่ยนเสื้อ', '🚶 ออกไปเดิน 10 นาที',
+  '🍜 กินอะไรร้อนๆ อิ่มแล้วจะอยากน้อยลง', '🍵 ชงชาหรือน้ำอุ่น ทำช้าๆ', '📱 ทักคนที่ไม่ได้ดื่มด้วย คุยเรื่องอื่น', '🎬 เปิดหนัง/ซีรีส์ 1 ตอน',
+  '💪 วิดพื้น 10 / สควอท 20', '🛒 ไม่เก็บเหล้าไว้ในบ้าน · อยากก็ต้องออกไปซื้อ', '🧾 ดูยอดเงินที่ประหยัดได้ในแท็บ 📊', '🛌 ง่วงไหม · นอนเร็วคืนนี้'];
+const DEF_PLAN = { baseDays: 7, orig: null, origStart: null, baseline: null, planStart: null, stepPct: 20, floor: 0, gapMin: 30 };
+
+let db = load();
+function load() {
+  let d;
+  try { d = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+  if (d && Array.isArray(d.logs)) {
+    d.urges = d.urges || []; d.plan = Object.assign({}, DEF_PLAN, d.plan); d.price = Object.assign({ beer: 0, liquor: 0 }, d.price);
+    return d;
+  }
+  return { start: sdayKey(Date.now()), logs: [], urges: [], plan: Object.assign({}, DEF_PLAN), price: { beer: 0, liquor: 0 }, lastBackup: null };
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { alert('บันทึกไม่ได้: ' + e.message); } }
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+
+// ---------- helpers ----------
+function pad(n) { return String(n).padStart(2, '0'); }
+function dayKey(ms) { const d = new Date(ms); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function sdayKey(ms) { return dayKey(ms - DAY_CUT); }                        // วันดื่มของเวลา ms
+function keyMs(k) { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d).getTime(); }
+function addK(k, n) { const t = new Date(keyMs(k)); t.setDate(t.getDate() + n); return dayKey(t.getTime()); }
+function diffK(a, b) { return Math.round((keyMs(b) - keyMs(a)) / 864e5); }   // b − a (วัน)
+const $ = id => document.getElementById(id);
+const hm = ms => { const d = new Date(ms); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+const kShort = k => { const t = new Date(keyMs(k)); return TH_DAY[t.getDay()] + ' ' + t.getDate() + ' ' + TH_MON[t.getMonth()]; };
+const dur = ms => { const m = Math.floor(ms / MIN); return m < 60 ? m + ' นาที' : m < 2880 ? Math.floor(m / 60) + ' ชม. ' + (m % 60) + ' นาที' : Math.floor(m / 1440) + ' วัน'; };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const trigName = id => (TRIGS.find(t => t[0] === id) || TRIGS[TRIGS.length - 1])[1];
+const sum = list => list.reduce((a, l) => a + l.n, 0);
+const sumK = (list, kind) => list.filter(l => l.kind === kind).reduce((a, l) => a + l.n, 0);
+function byDay() { const m = {}; for (const l of db.logs) (m[sdayKey(l.t)] = m[sdayKey(l.t)] || []).push(l); for (const k in m) m[k].sort((a, b) => a.t - b.t); return m; }
+function rangeSum(m, from, days) { let s = 0; for (let i = 0; i < days; i++) s += sum(m[addK(from, i)] || []); return s; }
+function cost(list) { return list.reduce((a, l) => a + l.n * (db.price[l.kind] || 0), 0); }
+const avgPrice = () => { const b = db.price.beer, l = db.price.liquor; return b && l ? (b + l) / 2 : b || l || 0; };
+
+// ---------- plan ----------
+// สำรวจครบ 7 วัน → baseline = แก้วทั้งสัปดาห์
+function settleBaseline() {
+  const p = db.plan; if (p.baseline != null) return;
+  const today = sdayKey(Date.now()), end = addK(db.start, p.baseDays);
+  if (diffK(today, end) > 0) return;                                        // ยังอยู่ในช่วงสำรวจ
+  const total = rangeSum(byDay(), db.start, p.baseDays);
+  if (!total) { db.start = today; save(); return; }                         // ไม่ได้บันทึกเลย → สำรวจใหม่
+  p.baseline = Math.round(total * 7 / p.baseDays);
+  p.planStart = end; p.orig = p.baseline; p.origStart = end; save();
+}
+const quotaAt = s => Math.max(db.plan.floor, Math.round(db.plan.baseline * (1 - db.plan.stepPct / 100 * s)));
+// สถานะแผนของวัน k: null = ช่วงสำรวจ
+function planOf(k) {
+  const p = db.plan;
+  if (p.baseline == null || diffK(p.planStart, k) < 0) return null;
+  const w = Math.floor(diffK(p.planStart, k) / 7), step = w + 1;
+  const weekStart = addK(p.planStart, w * 7);
+  return { step, quota: quotaAt(step), weekStart, weekEnd: addK(weekStart, 7), nextQuota: quotaAt(step + 1), final: quotaAt(step) === p.floor };
+}
+function steps() {
+  const out = [];
+  for (let s = 1; s < 60; s++) {
+    const q = quotaAt(s);
+    out.push({ s, from: addK(db.plan.planStart, (s - 1) * 7), to: addK(db.plan.planStart, s * 7 - 1), q });
+    if (q === db.plan.floor) break;
+  }
+  return out;
+}
+// สัปดาห์ปัจจุบัน (ช่วงสำรวจ = นับจาก db.start)
+function curWeek(k) {
+  const pl = planOf(k);
+  if (pl) return { start: pl.weekStart, quota: pl.quota, pl };
+  return { start: db.start, quota: null, pl: null };
+}
+
+// ---------- tabs ----------
+let curView = 'today';
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+  curView = b.dataset.v;
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + curView));
+  render();
+});
+function render() {
+  settleBaseline();
+  renderToday();
+  if (curView === 'stats') renderStats();
+  if (curView === 'plan') renderPlan();
+}
+
+// ---------- today ----------
+const CIRC = 2 * Math.PI * 52;
+const lastLog = () => db.logs.reduce((a, l) => l.t > a.t ? l : a, { t: 0 });
+function nextOk() { const l = lastLog(); return l.t ? l.t + db.plan.gapMin * MIN : 0; }
+function renderToday() {
+  const now = Date.now(), k = sdayKey(now), m = byDay(), list = m[k] || [], cw = curWeek(k), pl = cw.pl;
+  const daysIn = diffK(cw.start, k) + 1, used = rangeSum(m, cw.start, daysIn);
+  const urges = db.urges.filter(u => sdayKey(u.t) === k).length;
+  $('urgeN').textContent = urges ? '(' + urges + ')' : '';
+  if (!pl) {
+    $('phase').innerHTML = `<b>ช่วงสำรวจ วันที่ ${Math.min(daysIn, db.plan.baseDays)}/${db.plan.baseDays}</b><div class="mute" style="margin-top:4px">ดื่มตามปกติ แต่กดบันทึก <u>ทุกแก้ว</u> พร้อมสาเหตุ เพื่อรู้ตัวเลขจริงก่อนตั้งเป้า</div>
+      <button class="ghost" style="margin-top:10px" onclick="openBase()">รู้ตัวเลขแล้ว เริ่มลดเลย</button>`;
+    $('ringLabel').textContent = 'ดื่มไปแล้ว 7 วันนี้'; $('ringBig').textContent = used; $('ringSub').textContent = 'แก้ว';
+    $('ring').style.strokeDashoffset = CIRC; $('ring').style.stroke = 'var(--accent)';
+  } else {
+    const zero = pl.quota === 0;
+    $('phase').innerHTML = pl.final
+      ? `<b>${zero ? '🎉 ขั้นสุดท้าย · ไม่ดื่ม' : '🎯 ถึงเป้าแล้ว · สัปดาห์ละไม่เกิน ' + pl.quota + ' แก้ว'}</b><div class="mute" style="margin-top:4px">${zero ? 'ไม่ดื่มแล้ว ' + dryRun() + ' วันติด · ' : ''}อยากเมื่อไหร่กด 🆘</div>`
+      : `<b>สัปดาห์ที่ ${pl.step} · ไม่เกิน ${pl.quota} แก้ว</b><div class="mute" style="margin-top:4px">${kShort(pl.weekStart)} – ${kShort(addK(pl.weekEnd, -1))} · สัปดาห์หน้าเหลือ ${pl.nextQuota} แก้ว (อีก ${diffK(k, pl.weekEnd)} วัน)</div>`;
+    const left = pl.quota - used;
+    $('ringLabel').textContent = left >= 0 ? 'เหลือสัปดาห์นี้' : 'เกินโควตา';
+    $('ringBig').textContent = Math.abs(left);
+    $('ringSub').textContent = 'ดื่มแล้ว ' + used + ' / ' + pl.quota + ' แก้ว';
+    const p = pl.quota ? Math.min(1, used / pl.quota) : (used ? 1 : 0);
+    $('ring').style.strokeDashoffset = CIRC * (1 - p);
+    $('ring').style.stroke = left < 0 ? 'var(--bad)' : left === 0 ? 'var(--accent)' : 'var(--ok)';
+  }
+  const n = sum(list);
+  $('todayLine').textContent = n ? `${n} แก้ว · 🍺${sumK(list, 'beer')} 🥃${sumK(list, 'liquor')}` : '0 แก้ว 👍';
+  const last = lastLog();
+  $('lastLine').textContent = last.t ? hm(last.t) + ' · ผ่านมา ' + dur(now - last.t) : '–';
+  const nx = nextOk();
+  $('nextLine').innerHTML = nx && now < nx ? `ไม่ก่อน <b>${hm(nx)}</b> · อีก ${dur(nx - now)}` : '<span class="mute">–</span>';
+  let dry = 0; for (let i = 0; i < daysIn; i++) { const kk = addK(cw.start, i); if (kk !== k && !(m[kk] || []).length) dry++; }
+  $('dryLine').textContent = dry + ' วัน' + (n ? '' : ' + วันนี้ (ถ้ารอด)');
+  $('todayList').innerHTML = list.length ? list.slice().reverse().map(l =>
+    `<div class="item" onclick="delLog('${l.id}')"><span>${hm(l.t)} · ${KINDS[l.kind].e} ${l.n > 1 ? '×' + l.n + ' ' : ''}${trigName(l.trig)}</span><span class="mute">✕</span></div>`).join('')
+    : '<div class="mute" style="padding:10px 0">ยังไม่ได้ดื่มวันนี้ 👍</div>';
+}
+function dryRun() {
+  const m = byDay(); let k = sdayKey(Date.now()), n = 0;
+  if (m[k]) return 0;
+  k = addK(k, -1);
+  while (!m[k] && diffK(db.start, k) >= 0) { n++; k = addK(k, -1); }
+  return n;
+}
+let dKind = 'beer', dSize = 1;
+function openDrink(kind) {
+  dKind = kind; dSize = 1;
+  const now = Date.now(), k = sdayKey(now), cw = curWeek(k), used = rangeSum(byDay(), cw.start, diffK(cw.start, k) + 1);
+  const warns = [];
+  if (cw.pl && used >= cw.pl.quota) warns.push(`⚠️ ครบโควตาสัปดาห์นี้แล้ว (${cw.pl.quota} แก้ว)`);
+  const nx = nextOk(); if (nx && now < nx) warns.push(`⚠️ ยังไม่ถึง ${hm(nx)} · เว้นอีก ${dur(nx - now)}`);
+  $('drinkTitle').textContent = KINDS[kind].e + ' ' + KINDS[kind].n + ' +1';
+  $('drinkWarn').innerHTML = warns.length ? warns.join('<br>') + `<br>ลองก่อน: ${TIPS[Math.floor(Math.random() * TIPS.length)]} · ถ้ายังอยากค่อยกด` : '';
+  $('drinkWarn').style.color = warns.length ? 'var(--accent)' : '';
+  drawSize();
+  $('trigChips').innerHTML = TRIGS.map(t => `<button onclick="logDrink('${t[0]}')">${t[1]}</button>`).join('');
+  $('shDrink').classList.add('on');
+}
+function drawSize() {
+  $('sizeSeg').innerHTML = KINDS[dKind].sizes.map(([n, name]) => `<button class="${dSize === n ? 'on' : ''}" onclick="dSize=${n};drawSize()">${name}${n > 1 ? ' (' + n + ')' : ''}</button>`).join('');
+}
+function logDrink(trig) {
+  db.logs.push({ id: uid(), t: Date.now(), kind: dKind, n: dSize, trig }); save();
+  closeSheet($('shDrink')); render();
+  toast('💧 น้ำเปล่า 1 แก้วคั่นก่อนแก้วถัดไป' + (db.plan.gapMin ? ' · แก้วถัดไปไม่ก่อน ' + hm(nextOk()) : ''));
+}
+// ---------- 🆘 SOS ----------
+const SOS_MS = 5 * MIN, SOS_C = 2 * Math.PI * 78;
+let sosT0 = 0, sosTick = null, sosBr = null, sosTipI = 0;
+function openSOS() {
+  sosT0 = Date.now(); sosTipI = Math.floor(Math.random() * SOS_TIPS.length);
+  const now = Date.now(), k = sdayKey(now), cw = curWeek(k), used = rangeSum(byDay(), cw.start, diffK(cw.start, k) + 1);
+  const last = lastLog(), runs = dryRun(), saved = db.urges.length, bits = [];
+  if (last.t) bits.push('ไม่ได้ดื่มมาแล้ว ' + dur(now - last.t));
+  if (runs) bits.push('ไม่ดื่ม ' + runs + ' วันติด');
+  if (cw.pl) bits.push(used >= cw.pl.quota ? 'ครบโควตาสัปดาห์นี้แล้ว' : 'สัปดาห์นี้เหลือ ' + (cw.pl.quota - used) + ' แก้ว');
+  if (saved) bits.push('ชนะความอยากมาแล้ว ' + saved + ' ครั้ง');
+  $('sosWhy').textContent = bits.join(' · ');
+  $('sosTip').textContent = SOS_TIPS[sosTipI];
+  $('sosArc').style.strokeDasharray = SOS_C;
+  $('shSOS').classList.add('on');
+  clearInterval(sosTick); clearInterval(sosBr);
+  sosTickF(); sosTick = setInterval(sosTickF, 1000);
+  let ph = 0; const B = ['หายใจเข้า', 'ค้างไว้', 'หายใจออก', 'ค้างไว้'];
+  const br = () => { $('bTxt').textContent = B[ph]; $('breath').classList.toggle('big', ph < 2); ph = (ph + 1) % 4; };
+  br(); sosBr = setInterval(br, 4000);   // box breathing 4-4-4-4
+  if (navigator.vibrate) navigator.vibrate(30);
+}
+function sosTickF() {
+  const el = Date.now() - sosT0, left = Math.max(0, SOS_MS - el);
+  $('sosArc').style.strokeDashoffset = SOS_C * (left / SOS_MS);
+  $('sosLeft').textContent = left ? Math.floor(left / MIN) + ':' + pad(Math.floor(left % MIN / 1000)) : 'ครบ 5 นาที 🎉';
+  if (!left) { clearInterval(sosTick); $('sosArc').style.stroke = 'var(--accent)'; if (navigator.vibrate) navigator.vibrate([60, 60, 60]); }
+}
+function nextTip() { sosTipI = (sosTipI + 1 + Math.floor(Math.random() * (SOS_TIPS.length - 1))) % SOS_TIPS.length; $('sosTip').textContent = SOS_TIPS[sosTipI]; }
+function sosDone(won) {
+  clearInterval(sosTick); clearInterval(sosBr); $('sosArc').style.stroke = 'var(--ok)';
+  closeSheet($('shSOS'));
+  if (won) { db.urges.push({ id: uid(), t: Date.now(), sec: Math.round((Date.now() - sosT0) / 1000) }); save(); render(); toast('💪 ชนะไป 1 ครั้ง · เก่งมาก'); }
+  else openDrink('beer');
+}
+function delLog(id) {
+  const l = db.logs.find(x => x.id === id);
+  if (!l || !confirm('ลบ ' + KINDS[l.kind].n + ' ' + hm(l.t) + '?')) return;
+  db.logs = db.logs.filter(x => x.id !== id); save(); render();
+}
+let toastH;
+function toast(msg) { $('toast').textContent = msg; $('toast').classList.add('on'); clearTimeout(toastH); toastH = setTimeout(() => $('toast').classList.remove('on'), 4000); }
+
+// ---------- add past / baseline ----------
+function toInput(ms) { const d = new Date(ms); return dayKey(ms) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+function openAdd() {
+  $('aTime').value = toInput(Date.now());
+  $('aKind').innerHTML = Object.entries(KINDS).flatMap(([k, v]) => v.sizes.map(([n, name]) => `<option value="${k}|${n}">${v.e} ${v.n} · ${name}${n > 1 ? ' (' + n + ' แก้ว)' : ''}</option>`)).join('');
+  $('aTrig').innerHTML = TRIGS.map(t => `<option value="${t[0]}">${t[1]}</option>`).join('');
+  $('shAdd').classList.add('on');
+}
+function saveAdd() {
+  const t = new Date($('aTime').value).getTime();
+  if (!t || t > Date.now()) return alert('ใส่เวลาที่ผ่านมาแล้ว');
+  const [kind, n] = $('aKind').value.split('|');
+  db.logs.push({ id: uid(), t, kind, n: +n, trig: $('aTrig').value }); save(); closeSheet($('shAdd')); render();
+}
+function openBase() { $('bN').value = ''; $('shBase').classList.add('on'); }
+function saveBase() {
+  const n = parseInt($('bN').value, 10);
+  if (!(n > 0 && n <= 300)) return alert('ใส่จำนวนแก้ว 1–300');
+  const k = sdayKey(Date.now());
+  Object.assign(db.plan, { baseline: n, orig: n, origStart: k, planStart: k });
+  save(); closeSheet($('shBase')); render();
+}
+
+// ---------- stats ----------
+function renderStats() {
+  const m = byDay(), today = sdayKey(Date.now()), days = [];
+  for (let i = 13; i >= 0; i--) { const k = addK(today, -i), l = m[k] || []; days.push({ k, b: sumK(l, 'beer'), q: sumK(l, 'liquor') }); }
+  const maxN = Math.max(4, ...days.map(d => d.b + d.q));
+  const W = 340, Hh = 150, base = 125, top = 16, gap = W / 14, bw = 14;
+  const y = v => base - v / maxN * (base - top);
+  let s = `<svg viewBox="0 0 ${W} ${Hh}" width="100%">`;
+  days.forEach((d, i) => {
+    const cx = gap * i + gap / 2, n = d.b + d.q;
+    if (d.b) s += `<rect x="${cx - bw / 2}" y="${y(d.b)}" width="${bw}" height="${base - y(d.b)}" fill="var(--accent)"/>`;
+    if (d.q) s += `<rect x="${cx - bw / 2}" y="${y(n)}" width="${bw}" height="${y(d.b) - y(n)}" fill="var(--liq)"/>`;
+    s += n ? `<text x="${cx}" y="${y(n) - 4}" fill="#eef1fa" font-size="10" text-anchor="middle">${n}</text>`
+           : `<text x="${cx}" y="${base - 2}" fill="var(--ok)" font-size="11" text-anchor="middle">✓</text>`;
+    s += `<text x="${cx}" y="${Hh - 6}" fill="${d.k === today ? '#ffb547' : '#8b94b3'}" font-size="9" text-anchor="middle">${new Date(keyMs(d.k)).getDate()}</text>`;
+  });
+  $('chart14').innerHTML = s + '</svg>';
+
+  // รายสัปดาห์: ใช้สัปดาห์ของแผน (ช่วงสำรวจ = สัปดาห์จาก db.start)
+  const anchor = db.plan.planStart || db.start, wk = [];
+  const wNow = Math.floor(diffK(anchor, today) / 7);
+  for (let w = wNow - 7; w <= wNow; w++) {
+    const st = addK(anchor, w * 7); if (diffK(st, today) < 0) continue;
+    const pl = planOf(st), days = Math.min(7, diffK(st, today) + 1);
+    wk.push({ st, n: rangeSum(m, st, days), q: pl ? pl.quota : null, cur: w === wNow });
+  }
+  const maxW = Math.max(4, db.plan.baseline || 0, ...wk.map(w => w.n));
+  const gw = W / Math.max(wk.length, 1), bw2 = Math.min(26, gw * .55), yw = v => base - v / maxW * (base - top);
+  let sw = `<svg viewBox="0 0 ${W} ${Hh}" width="100%">`;
+  wk.forEach((w, i) => {
+    const cx = gw * i + gw / 2, col = w.q == null ? '#56618c' : w.n > w.q ? 'var(--bad)' : w.cur ? 'var(--accent)' : 'var(--ok)';
+    if (w.n) sw += `<rect x="${cx - bw2 / 2}" y="${yw(w.n)}" width="${bw2}" height="${base - yw(w.n)}" rx="4" fill="${col}"/><text x="${cx}" y="${yw(w.n) - 4}" fill="${col}" font-size="10" text-anchor="middle">${w.n}</text>`;
+    if (w.q != null) sw += `<line x1="${cx - bw2 / 2 - 3}" x2="${cx + bw2 / 2 + 3}" y1="${yw(w.q)}" y2="${yw(w.q)}" stroke="#eef1fa" stroke-width="2"/>`;
+    const t = new Date(keyMs(w.st)); sw += `<text x="${cx}" y="${Hh - 6}" fill="#8b94b3" font-size="9" text-anchor="middle">${t.getDate()} ${TH_MON[t.getMonth()]}</text>`;
+  });
+  $('chartW').innerHTML = sw + '</svg>';
+
+  let streak = 0;
+  for (let i = wk.length - 1; i >= 0; i--) { const w = wk[i]; if (w.q == null || w.n > w.q) break; streak++; }
+  let saved = 0, dry = 0;
+  if (db.plan.orig != null) {
+    const nd = diffK(db.plan.origStart, today) + 1;
+    saved = Math.max(0, Math.round(db.plan.orig / 7 * nd) - rangeSum(m, db.plan.origStart, nd));
+  }
+  for (let k = db.start; diffK(k, today) > 0; k = addK(k, 1)) if (!(m[k] || []).length) dry++;
+  $('s1').textContent = streak;
+  $('s2').textContent = saved;
+  $('s3').textContent = avgPrice() ? Math.round(saved * avgPrice()).toLocaleString() : '–';
+  const last28 = rangeSum(m, addK(today, -28), 28), span = Math.min(28, Math.max(1, diffK(db.start, today)));
+  $('s4').textContent = (last28 / span * 7).toFixed(1);
+  $('s5').textContent = db.urges.length;
+  $('s6').textContent = dry;
+  const since30 = keyMs(addK(today, -29)) + DAY_CUT;
+  $('s7').textContent = avgPrice() ? Math.round(cost(db.logs.filter(l => l.t >= since30))).toLocaleString() + ' บาท' : 'ใส่ราคาใน ⚙︎';
+
+  // ชั่วโมง (เริ่ม 6 โมงเช้า → ตี 5 ให้ช่วงดึกต่อกัน)
+  const since = keyMs(addK(today, -13)) + DAY_CUT, recent = db.logs.filter(l => l.t >= since), hrs = Array(24).fill(0);
+  recent.forEach(l => hrs[(new Date(l.t).getHours() + 18) % 24] += l.n);
+  const hm2 = Math.max(1, ...hrs);
+  let hs = `<svg viewBox="0 0 340 90" width="100%">`;
+  hrs.forEach((v, i) => { const x = i * 14 + 4, bh = v / hm2 * 60, h = (i + 6) % 24; hs += `<rect x="${x}" y="${68 - bh}" width="10" height="${bh}" rx="2" fill="var(--accent)" opacity="${v ? 1 : .15}"/>`; if (h % 3 === 0) hs += `<text x="${x + 5}" y="84" fill="#8b94b3" font-size="9" text-anchor="middle">${h}</text>`; });
+  $('hourChart').innerHTML = recent.length ? hs + '</svg>' : '<div class="mute">ยังไม่มีข้อมูล</div>';
+  const tc = {}; recent.forEach(l => tc[l.trig] = (tc[l.trig] || 0) + l.n);
+  const tl = Object.entries(tc).sort((a, b) => b[1] - a[1]), tm = tl.length ? tl[0][1] : 1;
+  $('trigList').innerHTML = tl.length ? tl.map(([t, v]) => `<div class="hbar"><span>${trigName(t)}</span><i style="width:${v / tm * 100}%"></i><span class="mute">${v}</span></div>`).join('')
+    : '<div class="mute">ยังไม่มีข้อมูล</div>';
+}
+
+// ---------- plan view ----------
+function renderPlan() {
+  const p = db.plan, today = sdayKey(Date.now());
+  if (p.baseline == null) {
+    $('planCard').innerHTML = `<b>ยังอยู่ในช่วงสำรวจ</b><div class="mute" style="margin-top:6px;line-height:1.6">บันทึกทุกแก้ว ${p.baseDays} วัน (ถึง ${kShort(addK(db.start, p.baseDays - 1))}) แล้วแอปจะรวมเป็นแก้ว/สัปดาห์ และสร้างบันไดลดให้เอง<br>ลดทีละ ${p.stepPct}% ทุกสัปดาห์ · เป้าปลายทาง ${p.floor ? p.floor + ' แก้ว/สัปดาห์' : 'เลิก'} · เว้นระหว่างแก้ว ${p.gapMin} นาที (แก้ได้ใน ⚙︎)</div>
+      <button class="ghost" style="margin-top:12px" onclick="openBase()">รู้ตัวเลขแล้ว เริ่มลดเลย</button>`;
+    return;
+  }
+  const cur = planOf(today);
+  $('planCard').innerHTML = `<div class="row between"><b>บันไดลด</b><span class="mute">เริ่มที่ ${p.baseline} แก้ว/สัปดาห์</span></div>
+    <div class="list" style="margin-top:6px">${steps().map(s => {
+      const now = cur && cur.step === s.s, past = diffK(s.to, today) > 0, last = s.q === p.floor;
+      return `<div class="item" style="${now ? 'color:var(--accent);font-weight:700' : past ? 'opacity:.5' : ''}"><div><div>สัปดาห์ ${s.s} · ${s.q === 0 ? 'เลิกขาด 🎉' : 'ไม่เกิน ' + s.q + ' แก้ว' + (last ? ' 🎯' : '')}</div>
+        <div class="mute">${kShort(s.from)}${last ? ' เป็นต้นไป' : ' – ' + kShort(s.to)}</div></div>
+        ${now ? '<span class="badge cur">ตอนนี้</span>' : past ? '<span class="mute">ผ่านแล้ว</span>' : ''}</div>`;
+    }).join('')}</div>
+    <div class="mute" style="margin-top:10px">ลดทีละ ${p.stepPct}% ของตอนเริ่ม ทุกสัปดาห์ · ถ้าสัปดาห์ไหนหนักเกิน ลด % ใน ⚙︎ ได้</div>`;
+}
+
+// ---------- settings / backup ----------
+const SEG = { segPct: ['stepPct', [10, 20, 25, 33]], segFloor: ['floor', [0, 3, 7, 14]], segGap: ['gapMin', [0, 20, 30, 60]] };
+let draft = {};
+function drawSeg() {
+  for (const id in SEG) { const [f, vals] = SEG[id]; $(id).innerHTML = vals.map(v => `<button class="${draft[f] === v ? 'on' : ''}" onclick="draft.${f}=${v};drawSeg()">${v}</button>`).join(''); }
+}
+function openSettings() {
+  draft = { stepPct: db.plan.stepPct, floor: db.plan.floor, gapMin: db.plan.gapMin }; drawSeg();
+  $('pBeer').value = db.price.beer || ''; $('pLiq').value = db.price.liquor || '';
+  $('lastBackup').textContent = db.lastBackup ? 'สำรองล่าสุด ' + kShort(dayKey(db.lastBackup)) + ' ' + hm(db.lastBackup) : 'ยังไม่เคยสำรอง';
+  $('shSet').classList.add('on');
+}
+function saveSettings() {
+  const p = db.plan;
+  // เปลี่ยน % กลางทาง: เริ่มนับสัปดาห์ใหม่จากวันนี้ ที่โควตาเดิม ไม่ให้กระโดด
+  if (p.baseline != null && draft.stepPct !== p.stepPct) {
+    const cur = planOf(sdayKey(Date.now()));
+    if (cur) {
+      const old = Object.assign({}, p), q0 = cur.quota;
+      Object.assign(p, draft);
+      // คงวันเริ่มสัปดาห์เดิม ไม่ให้ยอดที่ดื่มไปแล้วสัปดาห์นี้ถูกล้าง
+      p.baseline = Math.round(q0 / (1 - p.stepPct / 100)) || q0; p.planStart = cur.weekStart;
+      if (!confirm('นับบันไดใหม่ · สัปดาห์นี้ยังไม่เกิน ' + planOf(p.planStart).quota + ' แก้ว?')) { db.plan = old; return; }
+    }
+  }
+  Object.assign(p, draft);
+  db.price = { beer: parseFloat($('pBeer').value) || 0, liquor: parseFloat($('pLiq').value) || 0 };
+  save(); closeSheet($('shSet')); render();
+}
+function resetPlan() {
+  if (!confirm('เริ่มสำรวจใหม่ตั้งแต่วันนี้? (แก้วที่บันทึกไว้ยังอยู่)')) return;
+  db.plan = Object.assign({}, DEF_PLAN, { stepPct: db.plan.stepPct, floor: db.plan.floor, gapMin: db.plan.gapMin });
+  db.start = sdayKey(Date.now()); save(); closeSheet($('shSet')); render();
+}
+function download(name, text, type) {
+  const file = new File([text], name, { type });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) return navigator.share({ files: [file] }).catch(() => {});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+function exportData() {
+  db.lastBackup = Date.now(); save();
+  download('drinklog-' + dayKey(Date.now()) + '.json', JSON.stringify(db, null, 1), 'application/json');
+  openSettings();
+}
+function importData(file) {
+  if (!file) return;
+  file.text().then(t => {
+    const d = JSON.parse(t);
+    if (!Array.isArray(d.logs)) throw new Error('ไฟล์ไม่ถูกต้อง');
+    if (!confirm('แทนที่ข้อมูลปัจจุบันด้วย ' + d.logs.length + ' รายการ?')) return;
+    localStorage.setItem(KEY, JSON.stringify(d)); db = load(); closeSheet($('shSet')); render();
+  }).catch(e => alert('กู้คืนไม่ได้: ' + e.message));
+  $('imp').value = '';
+}
+function closeSheet(el) { el.classList.remove('on'); }
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+render();
+setInterval(renderToday, 30e3);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+</script>
+</body>
+</html>
